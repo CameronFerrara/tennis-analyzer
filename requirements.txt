@@ -1,0 +1,8 @@
+# Packages this project needs. Install them into the virtual environment with:
+#   pip install -r requirements.txt
+#
+# M0 only needs OpenCV to read and write video. NumPy comes with it
+# automatically (OpenCV stores every frame as a NumPy array).
+# Later milestones add torch, ultralytics, pandas, etc. -- add them
+# when you actually start using them, not before.
+opencv-python>=4.10,<5

@@ -1,0 +1,33 @@
+# --- Python ---
+# The virtual environment: hundreds of MB, and anyone can rebuild it
+# from requirements.txt.
+.venv/
+# Compiled bytecode Python writes next to your files.
+__pycache__/
+*.pyc
+
+# --- Videos ---
+# Raw footage is large and contains people; keep it out of Git.
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.m4v
+# ...except the one short sample clip, so others can run the demo.
+# A leading "!" re-includes a file an earlier pattern excluded.
+!samples/sample.mp4
+
+# --- Generated output ---
+# Anything main.py writes can be regenerated, so it isn't committed.
+output/
+
+# --- Model weights and data (later milestones) ---
+*.pt
+*.pth
+*.onnx
+
+# --- Editor / OS clutter ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
