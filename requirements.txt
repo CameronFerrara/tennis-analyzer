@@ -1,8 +1,11 @@
 # Packages this project needs. Install them into the virtual environment with:
 #   pip install -r requirements.txt
 #
-# M0 only needs OpenCV to read and write video. NumPy comes with it
+# OpenCV reads video and draws on frames. NumPy comes with it
 # automatically (OpenCV stores every frame as a NumPy array).
 # Later milestones add torch, ultralytics, pandas, etc. -- add them
 # when you actually start using them, not before.
 opencv-python>=4.10,<5
+# Bundles FFmpeg so we can write H.264 video that any player can open
+# (OpenCV alone can't write H.264 on Windows).
+imageio-ffmpeg>=0.5,<1

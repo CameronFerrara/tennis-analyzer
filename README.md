@@ -3,8 +3,8 @@
 Turns phone video of amateur tennis (tripod behind the baseline) into an
 annotated video, a top-down minimap, and match stats.
 
-> **Status:** early development. Milestone 0 (repo skeleton) — the program
-> currently reads a video and writes a copy of it.
+> **Status:** early development. Milestone 1 — the program currently reads a
+> video and writes a copy with the frame number drawn on every frame.
 
 ## Setup
 
@@ -22,7 +22,7 @@ pip install -r requirements.txt
 python main.py --input samples/sample.mp4
 ```
 
-The copy is written to `output/sample_copy.mp4`. Use `--output` to choose
+The result is written to `output/sample_annotated.mp4`. Use `--output` to choose
 another path.
 
 ## Project layout
@@ -38,7 +38,7 @@ results/       evaluation numbers and example outputs
 ## Roadmap
 
 - [x] M0: Repo skeleton
-- [ ] M1: Video in, video out
+- [x] M1: Video in, video out
 - [ ] M2: Player tracking
 - [ ] M3: Court mapping and minimap
 - [ ] M4: Ball tracking baseline

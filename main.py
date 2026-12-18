@@ -1,11 +1,12 @@
 """Entry point for the tennis analyzer.
 
-Milestone 0: read a video frame by frame and write an identical copy.
-Later milestones will process each frame between the read and the write.
+Milestone 1: read a video frame by frame, draw the frame number on each
+frame, and write the annotated video. Later milestones add more drawing
+and analysis between the read and the write.
 
 Usage:
     python main.py --input samples/sample.mp4
-    python main.py --input samples/sample.mp4 --output output/my_copy.mp4
+    python main.py --input samples/sample.mp4 --output output/my_video.mp4
 """
 
 import argparse
@@ -13,6 +14,9 @@ import sys
 from pathlib import Path
 
 import cv2
+import imageio_ffmpeg
+
+from analyzer.draw import draw_frame_number
 
 
 def parse_args() -> argparse.Namespace:
@@ -23,13 +27,13 @@ def parse_args() -> argparse.Namespace:
         "--output",
         type=Path,
         default=None,
-        help="where to write the result (default: output/<input name>_copy.mp4)",
+        help="where to write the result (default: output/<input name>_annotated.mp4)",
     )
     return parser.parse_args()
 
 
-def copy_video(input_path: Path, output_path: Path) -> int:
-    """Copy a video frame by frame with OpenCV. Returns the number of frames written."""
+def process_video(input_path: Path, output_path: Path) -> int:
+    """Read a video, annotate every frame, write the result. Returns frames written."""
     reader = cv2.VideoCapture(str(input_path))
     if not reader.isOpened():
         raise RuntimeError(f"Could not open video: {input_path}")
@@ -42,13 +46,23 @@ def copy_video(input_path: Path, output_path: Path) -> int:
     print(f"Input: {width}x{height} at {fps:.2f} fps")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    # A "fourcc" is a four-letter code naming the video codec.
-    # "mp4v" is built into opencv-python, so it works without extra installs.
-    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-    writer = cv2.VideoWriter(str(output_path), fourcc, fps, (width, height))
-    if not writer.isOpened():
-        reader.release()
-        raise RuntimeError(f"Could not create output video: {output_path}")
+    # We write with FFmpeg (bundled in the imageio-ffmpeg package) instead of
+    # cv2.VideoWriter, because OpenCV on Windows can't write H.264 -- the
+    # format browsers, VS Code and phones can play.
+    # write_frames is a *generator*: send(None) starts it, then each
+    # send(frame) pushes one frame into FFmpeg.
+    writer = imageio_ffmpeg.write_frames(
+        str(output_path),
+        (width, height),
+        fps=fps,
+        codec="libx264",  # H.264
+        pix_fmt_in="bgr24",  # OpenCV frames are BGR, 8 bits per channel
+        pix_fmt_out="yuv420p",  # the pixel layout every player supports
+        macro_block_size=2,  # H.264 needs even width/height; pads odd sizes by 1px
+        output_params=["-movflags", "+faststart"],  # lets players start before the whole file loads
+        ffmpeg_log_level="error",
+    )
+    writer.send(None)
 
     frame_count = 0
     try:
@@ -58,14 +72,15 @@ def copy_video(input_path: Path, output_path: Path) -> int:
             ok, frame = reader.read()
             if not ok:
                 break
-            # Later milestones will draw on `frame` here.
-            writer.write(frame)
+            # frame_count is 0 for the first frame, 1 for the next, and so on.
+            draw_frame_number(frame, frame_count)
+            writer.send(frame)
             frame_count += 1
     finally:
-        # Always close both files, even if something above crashed;
-        # an unreleased writer leaves a broken, unplayable file.
+        # Always close both, even if something above crashed;
+        # an unclosed writer leaves a broken, unplayable file.
         reader.release()
-        writer.release()
+        writer.close()
 
     return frame_count
 
@@ -77,9 +92,9 @@ def main() -> int:
         print(f"Error: input file not found: {args.input}", file=sys.stderr)
         return 1
 
-    output_path = args.output or Path("output") / f"{args.input.stem}_copy.mp4"
+    output_path = args.output or Path("output") / f"{args.input.stem}_annotated.mp4"
 
-    frames = copy_video(args.input, output_path)
+    frames = process_video(args.input, output_path)
     print(f"Wrote {frames} frames to {output_path}")
     return 0
 
